@@ -12,6 +12,7 @@ export const PRESETS = [
   { name: 'Evergreen 60s Legends (some songs skip)', list: 'PLAnYN035yx49I16dQR5QTUYYVFSG4skiq' },
 ]
 const LINK_KEY = 'deluxe-yt-link-v2'
+const HIDE_KEY = 'deluxe-tv-hidden'
 
 // Accepts youtube.com / music.youtube.com / youtu.be links, a playlist link, or a bare video/playlist id
 export function parseYouTube(input) {
@@ -59,6 +60,17 @@ export default function TapriTV() {
   const [draft, setDraft] = useState('')
   const [editing, setEditing] = useState(false)
   const errors = useRef(0)
+  // YouTube doesn't allow its player to keep playing while hidden, so hiding the TV pauses the song
+  const [hidden, setHiddenState] = useState(() => { try { return localStorage.getItem(HIDE_KEY) === '1' } catch { return false } })
+  const hiddenRef = useRef(hidden)
+  const setHidden = (v) => {
+    hiddenRef.current = v
+    setHiddenState(v)
+    try { localStorage.setItem(HIDE_KEY, v ? '1' : '0') } catch { /* storage blocked */ }
+    const p = player.current
+    if (v) p?.pauseVideo?.()
+    else if (music.enabled && music.playing) p?.playVideo?.()
+  }
   const active = music.source === 'youtube'
 
   // create the player once YouTube mode is on and the game has started
@@ -88,9 +100,9 @@ export default function TapriTV() {
             setStatus('ready')
             e.target.setVolume(music.ytVolume())
             if (target.list) e.target.setShuffle(true)
-            if (music.enabled) e.target.playVideo()
+            if (music.enabled && !hiddenRef.current) e.target.playVideo()
             music.yt = {
-              play: () => e.target.playVideo(),
+              play: () => { if (hiddenRef.current) setHidden(false); e.target.playVideo() },
               pause: () => e.target.pauseVideo(),
               next: () => { e.target.getPlaylist()?.length ? e.target.nextVideo() : e.target.seekTo(0) },
               setVolume: (v) => e.target.setVolume(v),
@@ -101,7 +113,7 @@ export default function TapriTV() {
               errors.current = 0
               const t = e.target.getVideoData()?.title
               if (t) music.setYtTitle(t)
-              if (music.source !== 'youtube' || !music.enabled) e.target.pauseVideo()
+              if (music.source !== 'youtube' || !music.enabled || hiddenRef.current) e.target.pauseVideo()
             }
           },
           onError: (e) => {
@@ -144,10 +156,16 @@ export default function TapriTV() {
 
   if (!active) return null
   return (
-    <div className="tv">
+    <div className={`tv ${hidden ? 'hidden' : ''}`}>
+      {hidden && (
+        <button className="tv-show" onClick={() => setHidden(false)} title="Show Tapri TV and resume the song">
+          📺 Show TV <small>(song paused)</small>
+        </button>
+      )}
       <div className="tv-top">
         <span className="tv-name">📺 Tapri TV</span>
         <button onClick={() => setEditing((v) => !v)} title="Change songs">🔗</button>
+        <button onClick={() => { setEditing(false); setHidden(true) }} title="Hide TV (pauses the song)">➖</button>
         <button onClick={() => music.setSource('tapri')} title="Turn off TV (built-in radio)">✕</button>
       </div>
       <div className="tv-screen">

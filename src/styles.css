@@ -245,6 +245,10 @@ button { font-family: inherit; cursor: pointer; }
 .tv-links form { display: flex; gap: 4px; }
 .tv-links input { flex: 1; min-width: 0; border: none; border-radius: 8px; padding: 4px 8px; font-family: inherit; font-size: 12px; }
 .tv-links form button { border: none; border-radius: 8px; background: #2f8f6b; color: #fff; font-weight: 800; padding: 0 10px; }
+.tv.hidden { padding: 0; border: none; background: none; box-shadow: none; }
+.tv.hidden > :not(.tv-show) { display: none; } /* kept mounted so the player isn't destroyed */
+.tv-show { border: 2px solid #c98a4b; background: linear-gradient(#7a4a26, #4e2c14); color: #ffd23f; font-weight: 800; font-size: 12px; border-radius: 10px; padding: 5px 10px; box-shadow: var(--shadow); cursor: pointer; }
+.tv-show small { color: #ffe7b0; font-weight: 600; opacity: 0.8; }
 @keyframes static { 50% { background-position: 0 2px; } }
 @media (max-width: 640px) { .tv { bottom: auto; top: 160px; } }
 
