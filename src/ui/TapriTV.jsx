@@ -60,16 +60,11 @@ export default function TapriTV() {
   const [draft, setDraft] = useState('')
   const [editing, setEditing] = useState(false)
   const errors = useRef(0)
-  // YouTube doesn't allow its player to keep playing while hidden, so hiding the TV pauses the song
+  // Hiding tucks the TV away but keeps the song playing in the background
   const [hidden, setHiddenState] = useState(() => { try { return localStorage.getItem(HIDE_KEY) === '1' } catch { return false } })
-  const hiddenRef = useRef(hidden)
   const setHidden = (v) => {
-    hiddenRef.current = v
     setHiddenState(v)
     try { localStorage.setItem(HIDE_KEY, v ? '1' : '0') } catch { /* storage blocked */ }
-    const p = player.current
-    if (v) p?.pauseVideo?.()
-    else if (music.enabled && music.playing) p?.playVideo?.()
   }
   const active = music.source === 'youtube'
 
@@ -100,9 +95,9 @@ export default function TapriTV() {
             setStatus('ready')
             e.target.setVolume(music.ytVolume())
             if (target.list) e.target.setShuffle(true)
-            if (music.enabled && !hiddenRef.current) e.target.playVideo()
+            if (music.enabled) e.target.playVideo()
             music.yt = {
-              play: () => { if (hiddenRef.current) setHidden(false); e.target.playVideo() },
+              play: () => e.target.playVideo(),
               pause: () => e.target.pauseVideo(),
               next: () => { e.target.getPlaylist()?.length ? e.target.nextVideo() : e.target.seekTo(0) },
               setVolume: (v) => e.target.setVolume(v),
@@ -113,7 +108,7 @@ export default function TapriTV() {
               errors.current = 0
               const t = e.target.getVideoData()?.title
               if (t) music.setYtTitle(t)
-              if (music.source !== 'youtube' || !music.enabled || hiddenRef.current) e.target.pauseVideo()
+              if (music.source !== 'youtube' || !music.enabled) e.target.pauseVideo()
             }
           },
           onError: (e) => {
@@ -158,14 +153,14 @@ export default function TapriTV() {
   return (
     <div className={`tv ${hidden ? 'hidden' : ''}`}>
       {hidden && (
-        <button className="tv-show" onClick={() => setHidden(false)} title="Show Tapri TV and resume the song">
-          📺 Show TV <small>(song paused)</small>
+        <button className="tv-show" onClick={() => setHidden(false)} title="Show Tapri TV">
+          📺 Show TV <small>{music.enabled ? '♪ playing' : ''}</small>
         </button>
       )}
       <div className="tv-top">
         <span className="tv-name">📺 Tapri TV</span>
         <button onClick={() => setEditing((v) => !v)} title="Change songs">🔗</button>
-        <button onClick={() => { setEditing(false); setHidden(true) }} title="Hide TV (pauses the song)">➖</button>
+        <button onClick={() => { setEditing(false); setHidden(true) }} title="Hide TV (music keeps playing)">➖</button>
         <button onClick={() => music.setSource('tapri')} title="Turn off TV (built-in radio)">✕</button>
       </div>
       <div className="tv-screen">
