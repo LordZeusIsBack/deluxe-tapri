@@ -53,6 +53,9 @@ export default function App() {
       {phase === 'gameover' && <GameOverScreen />}
       {phase === 'paused' && !panel && <PauseScreen />}
       <Toasts />
+      <div className="credit">
+        Made by <a href="https://akshaymaru.xyz" target="_blank" rel="noopener noreferrer">Akshay Maru</a> · <a href="https://akshaymaru.xyz" target="_blank" rel="noopener noreferrer">akshaymaru.xyz</a>
+      </div>
     </div>
   )
 }

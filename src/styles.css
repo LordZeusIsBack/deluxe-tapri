@@ -17,7 +17,7 @@ button { font-family: inherit; cursor: pointer; }
 
 /* ---------- top HUD ---------- */
 .hud {
-  position: absolute; top: 12px; left: 12px; right: 12px; z-index: 60;
+  position: absolute; top: 26px; left: 12px; right: 12px; z-index: 60;
   display: flex; align-items: center; gap: 12px; flex-wrap: wrap; pointer-events: none;
 }
 .hud > * { pointer-events: auto; }
@@ -161,7 +161,7 @@ button { font-family: inherit; cursor: pointer; }
 .summary-grid .total { font-size: 19px; border-top: 2px dashed #e0cfaa; }
 
 /* toasts */
-.toasts { position: absolute; top: 74px; left: 50%; transform: translateX(-50%); z-index: 120; display: grid; gap: 6px; justify-items: center; pointer-events: none; }
+.toasts { position: absolute; top: 88px; left: 50%; transform: translateX(-50%); z-index: 120; display: grid; gap: 6px; justify-items: center; pointer-events: none; }
 .toast { background: rgba(35, 23, 15, 0.9); color: #fff; padding: 6px 16px; border-radius: 999px; font-weight: 700; animation: slideDown 0.3s ease, fadeOut 0.4s ease 2.2s forwards; }
 .toast.good { background: rgba(31, 165, 90, 0.95); }
 .toast.bad { background: rgba(214, 48, 49, 0.95); }
@@ -210,7 +210,7 @@ button { font-family: inherit; cursor: pointer; }
 @keyframes shout { 0%, 100% { transform: translate(0, 0) rotate(-1.5deg); } 50% { transform: translate(2px, -2px) rotate(1.5deg); } }
 
 /* ---------- radio / music ---------- */
-.radio { position: absolute; top: 70px; left: 12px; z-index: 60; display: flex; align-items: center; gap: 6px; background: linear-gradient(#6b3a1d, #4a2612); color: #ffe7b0; border-radius: 14px; padding: 4px 6px; box-shadow: var(--shadow); border: 2px solid #c98a4b; max-width: min(360px, calc(100vw - 24px)); flex-wrap: wrap; }
+.radio { position: absolute; top: 84px; left: 12px; z-index: 60; display: flex; align-items: center; gap: 6px; background: linear-gradient(#6b3a1d, #4a2612); color: #ffe7b0; border-radius: 14px; padding: 4px 6px; box-shadow: var(--shadow); border: 2px solid #c98a4b; max-width: min(360px, calc(100vw - 24px)); flex-wrap: wrap; }
 .radio-btn { background: #ffe7b0; border: none; border-radius: 9px; width: 30px; height: 28px; font-size: 15px; }
 .radio-track { width: 210px; overflow: hidden; white-space: nowrap; font-size: 13px; font-weight: 700; cursor: pointer; background: #2a160a; border-radius: 6px; padding: 2px 6px; color: #ffd23f; text-shadow: 0 0 6px rgba(255, 180, 0, 0.6); }
 .radio:not(.on) .radio-track { color: #a08060; text-shadow: none; }
@@ -247,3 +247,8 @@ button { font-family: inherit; cursor: pointer; }
 .tv-links form button { border: none; border-radius: 8px; background: #2f8f6b; color: #fff; font-weight: 800; padding: 0 10px; }
 @keyframes static { 50% { background-position: 0 2px; } }
 @media (max-width: 640px) { .tv { bottom: auto; top: 160px; } }
+
+/* ---------- credit strip ---------- */
+.credit { position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 130; background: var(--red); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 14px 3px; border-radius: 0 0 10px 10px; border: 2px solid var(--yellow); border-top: none; box-shadow: var(--shadow); white-space: nowrap; }
+.credit a { color: var(--yellow); text-decoration: none; }
+.credit a:hover { text-decoration: underline; }
