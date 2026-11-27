@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useGame } from '../store'
 import { unlockAudio, sfx } from '../audio'
 import { music } from '../music'
@@ -25,8 +26,71 @@ export function TitleScreen() {
           <button className="big-btn" onClick={() => start(newGame)}>🔑 Shutter Uthao! (New Game)</button>
           {hasSave && <button className="big-btn ghost" onClick={() => start(cont)}>▶ Continue</button>}
         </div>
+        <AccountBox />
       </div>
     </div>
+  )
+}
+
+function AccountBox() {
+  const user = useGame((s) => s.user)
+  const authChecked = useGame((s) => s.authChecked)
+  const login = useGame((s) => s.login)
+  const logout = useGame((s) => s.logout)
+  const [open, setOpen] = useState(false)
+  const [mode, setMode] = useState('login')
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  if (!authChecked) return <div className="account-box muted">☁️ Checking account…</div>
+
+  if (user) {
+    return (
+      <div className="account-box">
+        ☁️ Logged in as <b>{user.username}</b> — progress saves to your account.
+        <button className="link-btn" onClick={logout}>Log out</button>
+      </div>
+    )
+  }
+
+  if (!open) {
+    return (
+      <div className="account-box">
+        Playing as guest (saved on this device only).
+        <button className="link-btn" onClick={() => setOpen(true)}>Log in / Sign up to save online</button>
+      </div>
+    )
+  }
+
+  const submit = async (e) => {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      await login(mode, username, password)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form className="account-form" onSubmit={submit}>
+      <div className="account-tabs">
+        <button type="button" className={mode === 'login' ? 'on' : ''} onClick={() => setMode('login')}>Log in</button>
+        <button type="button" className={mode === 'signup' ? 'on' : ''} onClick={() => setMode('signup')}>Sign up</button>
+      </div>
+      <input placeholder="Username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} onKeyDown={(e) => e.stopPropagation()} />
+      <input placeholder="Password" type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => e.stopPropagation()} />
+      {error && <div className="account-error">{error}</div>}
+      <div className="account-actions">
+        <button type="button" className="link-btn" onClick={() => setOpen(false)}>Cancel</button>
+        <button className="big-btn small" disabled={busy}>{busy ? '…' : mode === 'signup' ? 'Create account' : 'Log in'}</button>
+      </div>
+    </form>
   )
 }
 

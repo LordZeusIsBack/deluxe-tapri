@@ -14,6 +14,8 @@ export default function App() {
   const phase = useGame((s) => s.phase)
   const panel = useGame((s) => s.panel)
 
+  useEffect(() => { useGame.getState().initAuth() }, [])
+
   // keyboard shortcuts: 1-7 pick items, B brew, Space serve first ready customer, C clear tray, M market, P pause
   useEffect(() => {
     const onKey = (e) => {

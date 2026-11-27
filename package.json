@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "@react-three/drei": "9.117.3",
     "@react-three/fiber": "8.17.10",
     "@vercel/analytics": "^2.0.1",

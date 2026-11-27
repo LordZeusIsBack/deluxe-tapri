@@ -15,4 +15,14 @@ npm run dev
 - **Upgrades**: Double Burner, Bada Patila, Purana Radio, Wooden Bench, LED Signboard.
 - Rent goes up every night. If the galla is empty when Seth ji comes, the shop closes.
 
-Progress auto-saves to localStorage after each day and purchase.
+Progress auto-saves to localStorage after each day and purchase. Players who log in also get their progress saved to their account, so they can continue on any device.
+
+## Accounts and cloud saves (Vercel + Neon Postgres)
+Login is username + password. The `/api` folder holds Vercel functions (`api/auth.js`, `api/save.js`) that store users and saves in Postgres. The tables are created automatically on the first request.
+
+One-time setup on Vercel:
+1. Project → **Storage** → **Create Database** → **Neon (Postgres)** → connect it to this project. This adds `DATABASE_URL`.
+2. Project → **Settings → Environment Variables** → add `AUTH_SECRET` (any long random string, e.g. `openssl rand -base64 32`) for all environments.
+3. Redeploy.
+
+Local dev: `npm run dev` serves `/api` itself. Without `DATABASE_URL` it uses an in-memory store that resets when the server restarts. To use the real database locally, put `DATABASE_URL` in `.env.local` (`vercel env pull .env.local`).

@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { ITEMS, ITEM_ORDER, DEALERS, UPGRADES, CUSTOMER_TYPES, DAY_LENGTH, RENT, SLOTS, SCENE_LINES, SCENE_TIME } from './data'
 import { sfx } from './audio'
 import { music } from './music'
+import { cloud } from './cloud'
 
 const SAVE_KEY = 'deluxe-shop-save-v1'
 let uid = 1
@@ -36,11 +37,38 @@ function loadSave() {
   } catch { return null }
 }
 
+function writeLocal(data) {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)) } catch { /* storage unavailable */ }
+}
+
+function clearLocal() {
+  try { localStorage.removeItem(SAVE_KEY) } catch { /* ignore */ }
+}
+
+// Cloud saves are debounced so a burst of purchases becomes one request.
+let cloudTimer = null
+let cloudPending = null
+function flushCloud() {
+  clearTimeout(cloudTimer)
+  cloudTimer = null
+  const data = cloudPending
+  cloudPending = null
+  if (!data) return
+  cloud.save(data).catch(() => useGame.getState().toast('☁️ Cloud save failed — progress is kept on this device', 'bad'))
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', flushCloud)
+}
+
 function persist(s) {
-  try {
-    const { money, day, reputation, stock, chaiKit, menu, upgrades, market, prevMarket, bestDay } = s
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ money, day, reputation, stock, chaiKit, menu, upgrades, market, prevMarket, bestDay }))
-  } catch { /* storage unavailable — game still works */ }
+  const { money, day, reputation, stock, chaiKit, menu, upgrades, market, prevMarket, bestDay, user } = s
+  const data = { money, day, reputation, stock, chaiKit, menu, upgrades, market, prevMarket, bestDay, savedAt: Date.now(), owner: user?.username || null }
+  writeLocal(data)
+  if (user) {
+    cloudPending = data
+    clearTimeout(cloudTimer)
+    cloudTimer = setTimeout(flushCloud, 1500)
+  }
 }
 
 const emptyStats = () => ({ earned: 0, tips: 0, spent: 0, served: 0, lost: 0 })
@@ -63,6 +91,46 @@ export const useGame = create((set, get) => ({
   sceneFx: { n: 0, slot: 0, id: null, broken: null }, // a customer lost it
   sorryFx: { n: 0, slot: 0 }, // shopkeeper apologised
   nightWarned: false,
+  user: null, // { id, username } when logged in
+  authChecked: false,
+
+  // ---------- account + cloud save ----------
+  async initAuth() {
+    const user = await cloud.me()
+    set({ user, authChecked: true })
+    if (user) await get().syncFromCloud()
+  },
+  async login(mode, username, password) {
+    const user = mode === 'signup' ? await cloud.signup(username, password) : await cloud.login(username, password)
+    set({ user })
+    await get().syncFromCloud()
+    get().toast(`👋 Namaste, ${user.username}! Progress will be saved to your account.`, 'good')
+  },
+  async logout() {
+    flushCloud()
+    await cloud.logout().catch(() => {})
+    clearLocal() // the save on this device belonged to the account
+    set({ user: null, hasSave: false })
+  },
+  // Pick the newest of the cloud save and this device's save, and make both match.
+  async syncFromCloud() {
+    const { user } = get()
+    if (!user) return
+    let remote = null
+    try { remote = (await cloud.load())?.data || null } catch { return }
+    const local = loadSave()
+    const localUsable = local && (!local.owner || local.owner === user.username)
+    if (remote && (!localUsable || (remote.savedAt || 0) >= (local.savedAt || 0))) {
+      writeLocal({ ...remote, owner: user.username })
+    } else if (localUsable) {
+      const data = { ...local, owner: user.username, savedAt: local.savedAt || Date.now() }
+      writeLocal(data)
+      await cloud.save(data).catch(() => {})
+    } else {
+      clearLocal() // someone else's save on a shared device
+    }
+    set({ hasSave: !!loadSave() })
+  },
 
   // ---------- lifecycle ----------
   newGame() {
@@ -72,8 +140,9 @@ export const useGame = create((set, get) => ({
     music.setBoost(false)
   },
   continueGame() {
-    const s = loadSave()
-    if (!s) return get().newGame()
+    const saved = loadSave()
+    if (!saved) return get().newGame()
+    const { savedAt, owner, ...s } = saved
     set({ ...freshState(), ...s, phase: 'playing', time: 0, customers: [], tray: {}, floaters: [], deliveries: [], brewing: null, spawnIn: 2, stats: emptyStats(), panel: null, nightWarned: false })
     music.setBoost(!!s.upgrades?.radio)
   },
