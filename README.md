@@ -26,3 +26,9 @@ One-time setup on Vercel:
 3. Redeploy.
 
 Local dev: `npm run dev` serves `/api` itself. Without `DATABASE_URL` it uses an in-memory store that resets when the server restarts. To use the real database locally, put `DATABASE_URL` in `.env.local` (`vercel env pull .env.local`).
+
+## Contributing
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and the pull request process.
+
+## License
+[MIT](LICENSE) © Akshay Maru
