@@ -37,6 +37,11 @@ function loadSave() {
   } catch { return null }
 }
 
+function loadContinuable() {
+  const s = loadSave()
+  return s && !s.gameOver ? s : null
+}
+
 function writeLocal(data) {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)) } catch { /* storage unavailable */ }
 }
@@ -61,8 +66,8 @@ if (typeof window !== 'undefined') {
 }
 
 function persist(s) {
-  const { money, day, reputation, stock, chaiKit, menu, upgrades, market, prevMarket, bestDay, user } = s
-  const data = { money, day, reputation, stock, chaiKit, menu, upgrades, market, prevMarket, bestDay, savedAt: Date.now(), owner: user?.username || null }
+  const { money, day, reputation, stock, chaiKit, menu, upgrades, market, prevMarket, bestDay, user, phase } = s
+  const data = { money, day, reputation, stock, chaiKit, menu, upgrades, market, prevMarket, bestDay, savedAt: Date.now(), owner: user?.username || null, ...(phase === 'gameover' && { gameOver: true }) }
   writeLocal(data)
   if (user) {
     cloudPending = data
@@ -76,7 +81,7 @@ const emptyStats = () => ({ earned: 0, tips: 0, spent: 0, served: 0, lost: 0 })
 export const useGame = create((set, get) => ({
   ...freshState(),
   phase: 'title', // title | playing | paused | dayEnd | gameover
-  hasSave: !!loadSave(),
+  hasSave: !!loadContinuable(),
   time: 0,
   customers: [],
   tray: {},
@@ -129,7 +134,7 @@ export const useGame = create((set, get) => ({
     } else {
       clearLocal() // someone else's save on a shared device
     }
-    set({ hasSave: !!loadSave() })
+    set({ hasSave: !!loadContinuable() })
   },
 
   // ---------- lifecycle ----------
@@ -140,9 +145,9 @@ export const useGame = create((set, get) => ({
     music.setBoost(false)
   },
   continueGame() {
-    const saved = loadSave()
+    const saved = loadContinuable()
     if (!saved) return get().newGame()
-    const { savedAt, owner, ...s } = saved
+    const { savedAt, owner, gameOver, ...s } = saved
     set({ ...freshState(), ...s, phase: 'playing', time: 0, customers: [], tray: {}, floaters: [], deliveries: [], brewing: null, spawnIn: 2, stats: emptyStats(), panel: null, nightWarned: false })
     music.setBoost(!!s.upgrades?.radio)
   },
